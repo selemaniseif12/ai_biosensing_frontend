@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 export const dynamic = "force-dynamic";
 export const runtime = "edge";
 
@@ -26,11 +26,17 @@ import CourseContentDashboard from "./components/CourseContentDashboard.jsx";
 import StudentDashboard from "./components/StudentDashboard.jsx";
 import AdminDashboard from "./components/AdminDashboard.jsx";
 import PublicDashboard from "./components/PublicDashboard.jsx";
-import AdminGuard from "./components/AdminGuard";
+import AdminGuard, {
+  AdminSessionProvider,
+} from "./components/AdminGuard";
 
-import VCE100V2Dashboard from "./components/VCE100V2Dashboard.jsx";
+import VCE100V2TestingDashboard from "./components/VCE100V2TestingDashboard.jsx";
+import VCE100V2EvaluationDashboard from "./components/VCE100V2EvaluationDashboard.jsx";
+import VCE100V6TestingDashboard from "./components/VCE100V6TestingDashboard.jsx";
 import VCE100V6Dashboard from "./components/VCE100V6Dashboard.jsx";
+import VCE100V6EvaluationDashboard from "./components/VCE100V6EvaluationDashboard.jsx";
 import VCE100CompareDashboard from "./components/VCE100CompareDashboard.jsx";
+import VCE100ConfusionMatrixDashboard from "./components/VCE100ConfusionMatrixDashboard.jsx";
 
 import MlDrift from "./components/MlDrift.jsx";
 import SensorDevices from "./components/SensorDevices";
@@ -62,6 +68,48 @@ export default function DashboardPage() {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [token, setToken] = useState("");
   const [role, setRole] = useState("");
+const [v6EvaluationData, setV6EvaluationData] = useState<any>(null);
+const [v6EvaluationCycles, setV6EvaluationCycles] = useState<any[]>([]);
+const [v2EvaluationData, setV2EvaluationData] = useState<any>(null);
+const [v2CompareData, setV2CompareData] = useState<any>(null);
+const [v6CompareData, setV6CompareData] = useState<any>(null);
+
+useEffect(() => {
+  try {
+    const savedCycles = localStorage.getItem("vce100_v6_evaluation_cycles");
+
+    if (savedCycles) {
+      setV6EvaluationCycles(JSON.parse(savedCycles));
+    }
+  } catch (error) {
+    console.error("Could not load V6 evaluation history:", error);
+  }
+}, []);
+
+const handleV6ResultsReady = (result: any) => {
+  const newCycle = {
+    cycleId: crypto.randomUUID(),
+    recordedAt: new Date().toISOString(),
+    data: result,
+  };
+
+  setV6EvaluationData(result);
+
+  setV6EvaluationCycles((previousCycles) => {
+    const updatedCycles = [...previousCycles, newCycle];
+
+    try {
+      localStorage.setItem(
+        "vce100_v6_evaluation_cycles",
+        JSON.stringify(updatedCycles)
+      );
+    } catch (error) {
+      console.error("Could not save V6 evaluation history:", error);
+    }
+
+    return updatedCycles;
+  });
+};
 
   const params = useSearchParams();
   const router = useRouter();
@@ -133,15 +181,17 @@ export default function DashboardPage() {
 
   const AccessDenied = () => (
     <div style={{ color: "red", padding: "20px" }}>
-      Access Denied — You do not have permission to view this section.
+      Access Denied Ã¢â‚¬â€ You do not have permission to view this section.
     </div>
   );
 
-  return (
-    <div style={pageStyle}>
+return (
+  <AdminSessionProvider>
+    <AdminGuard>
+      <div style={pageStyle}>
       <h1 style={{ marginBottom: "20px" }}>Dashboard</h1>
 
-      {/* LOGIN CONTROLS — ADMIN ENTRY ONLY */}
+      {/* LOGIN CONTROLS Ã¢â‚¬â€ ADMIN ENTRY ONLY */}
       {params.get("section") === "admin" && (
         <>
           {/* LOGOUT BUTTON */}
@@ -251,7 +301,7 @@ export default function DashboardPage() {
           )}
         </div>
 
-          {/* COURSES — PUBLIC DASHBOARD */}
+          {/* COURSES Ã¢â‚¬â€ PUBLIC DASHBOARD */}
         <div style={cardStyle}>
           <h3
             onClick={() => toggleSection("courses")}
@@ -285,7 +335,7 @@ export default function DashboardPage() {
           )}
         </div>
 
-{/* CONSULTING — PUBLIC DASHBOARD */}
+{/* CONSULTING Ã¢â‚¬â€ PUBLIC DASHBOARD */}
 <div style={cardStyle}>
   <h3
     onClick={() => toggleSection("consulting")}
@@ -312,27 +362,79 @@ export default function DashboardPage() {
   )}
 </div>
 
-        {/* ML MODELS VCE-100 */}
-        <div style={cardStyle}>
-          <h3 onClick={() => toggleSection("vce")} style={{ cursor: "pointer" }}>
-            ML Models VCE-100
-          </h3>
-          {openSection === "vce" && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "18px" }}>
-              <button onClick={() => setActiveTab("vce100_v2")} style={buttonStyle(activeTab === "vce100_v2")}>
-                VCE-100 V2
-              </button>
-              <button onClick={() => setActiveTab("vce100_v6")} style={buttonStyle(activeTab === "vce100_v6")}>
-                VCE-100 V6
-              </button>
-              <button onClick={() => setActiveTab("vce100_compare")} style={buttonStyle(activeTab === "vce100_compare")}>
-                VCE-100 Compare
-              </button>
-            </div>
-          )}
-        </div>
+{/* ML MODELS VCE-100 */}
+<div style={cardStyle}>
+  <h3
+    onClick={() => toggleSection("vce")}
+    style={{ cursor: "pointer" }}
+  >
+    ML Models VCE-100
+  </h3>
 
-         {/* GOVERNMENT — PUBLIC DASHBOARD */}
+  {openSection === "vce" && (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "18px" }}>
+
+      {/* VCE-100 V6 */}
+      <button
+        onClick={() => setActiveTab("vce100_v6")}
+        style={buttonStyle(activeTab === "vce100_v6")}
+      >
+        VCE-100 V6
+      </button>
+
+      {/* VCE-100 V2 Testing */}
+      <button
+        onClick={() => setActiveTab("vce100_v2_testing")}
+        style={buttonStyle(activeTab === "vce100_v2_testing")}
+      >
+        VCE-100 V2 Testing
+      </button>
+
+      {/* VCE-100 V2 Evaluation */}
+      <button
+        onClick={() => setActiveTab("vce100_v2_evaluation")}
+        style={buttonStyle(activeTab === "vce100_v2_evaluation")}
+      >
+        VCE-100 V2 Evaluation
+      </button>
+
+      {/* VCE-100 V6 Testing */}
+      <button
+        onClick={() => setActiveTab("vce100_v6_testing")}
+        style={buttonStyle(activeTab === "vce100_v6_testing")}
+      >
+        VCE-100 V6 Testing
+      </button>
+
+      {/* VCE-100 V6 Evaluation */}
+      <button
+        onClick={() => setActiveTab("vce100_v6_evaluation")}
+        style={buttonStyle(activeTab === "vce100_v6_evaluation")}
+      >
+        VCE-100 V6 Evaluation
+      </button>
+
+      {/* VCE-100 Comparison */}
+      <button
+        onClick={() => setActiveTab("vce100_compare")}
+        style={buttonStyle(activeTab === "vce100_compare")}
+      >
+        VCE-100 Compare
+      </button>
+
+      {/* VCE-100 Confusion Matrix */}
+      <button
+        onClick={() => setActiveTab("vce100_confusion")}
+        style={buttonStyle(activeTab === "vce100_confusion")}
+      >
+        VCE-100 Confusion Matrix
+      </button>
+
+    </div>
+  )}
+</div>
+
+         {/* GOVERNMENT Ã¢â‚¬â€ PUBLIC DASHBOARD */}
         <div style={cardStyle}>
           <h3
             onClick={() => toggleSection("government")}
@@ -366,7 +468,7 @@ export default function DashboardPage() {
           )}
         </div>
 
-                            {/* ADMIN & SYSTEM — ONLY SHOWN THROUGH THE ADMIN ENTRY ROUTE */}
+                            {/* ADMIN & SYSTEM Ã¢â‚¬â€ ONLY SHOWN THROUGH THE ADMIN ENTRY ROUTE */}
       {params.get("section") === "admin" && (
         <div style={cardStyle}>
           <h3
@@ -377,7 +479,7 @@ export default function DashboardPage() {
           </h3>
 
           {openSection === "admin" && (
-            <AdminGuard>
+            
               <div
                 style={{
                   display: "flex",
@@ -511,7 +613,7 @@ export default function DashboardPage() {
 
                 {/* MACHINE LEARNING MODELS */}
                 <section>
-                  <h4>Machine Learning Models — VCE-100</h4>
+                  <h4>Machine Learning Models Ã¢â‚¬â€ VCE-100</h4>
                   <div
                     style={{
                       display: "flex",
@@ -519,13 +621,7 @@ export default function DashboardPage() {
                       gap: "8px",
                     }}
                   >
-                    <button
-                      onClick={() => setActiveTab("vce100_v2")}
-                      style={buttonStyle(activeTab === "vce100_v2")}
-                    >
-                      VCE-100 V2
-                    </button>
-
+                    
                     <button
                       onClick={() => setActiveTab("vce100_v6")}
                       style={buttonStyle(activeTab === "vce100_v6")}
@@ -633,7 +729,7 @@ export default function DashboardPage() {
                   </button>
                 </section>
               </div>
-            </AdminGuard>
+            
           )}
         </div>
       )}
@@ -665,7 +761,7 @@ export default function DashboardPage() {
         {activeTab === "home" && <HomePage />}
         {activeTab === "profile" && <Profile />}
 
-        {/* VIRUS LIST — EXISTING SERVICE TOKEN REQUIREMENT */}
+        {/* VIRUS LIST Ã¢â‚¬â€ EXISTING SERVICE TOKEN REQUIREMENT */}
         {activeTab === "virus_list" &&
           (token ? (
             <VirusList />
@@ -686,7 +782,7 @@ export default function DashboardPage() {
         {/* VIRUS PROBABILITY FLOW */}
         {activeTab === "prob_flow" && <VirusProbabilityFlowChart />}
 
-        {/* CONSULTING — PUBLIC ACCESS */}
+        {/* CONSULTING Ã¢â‚¬â€ PUBLIC ACCESS */}
         {activeTab === "consulting" && <ConsultingPage />}
 
         {activeTab === "consulting_history" && (
@@ -712,44 +808,69 @@ export default function DashboardPage() {
           />
         )}
 
-        {/* STUDENT DASHBOARD — ADMIN TOKEN REQUIRED */}
-        {activeTab === "student" && (
-          <AdminGuard>
-            <StudentDashboard />
-          </AdminGuard>
-        )}
+{/* STUDENT DASHBOARD */}
+{activeTab === "student" && <StudentDashboard />}
 
-        {/* ADMIN DASHBOARD — ADMIN TOKEN REQUIRED */}
-        {activeTab === "admin" && (
-          <AdminGuard>
-            <AdminDashboard />
-          </AdminGuard>
-        )}
+{/* ADMIN DASHBOARD */}
+{activeTab === "admin" && <AdminDashboard />}
 
-        {/* PUBLIC DASHBOARD INSIDE ADMIN & SYSTEM — ADMIN TOKEN REQUIRED */}
-        {activeTab === "public" && (
-          <AdminGuard>
-            <PublicDashboard />
-          </AdminGuard>
-        )}
+{/* PUBLIC DASHBOARD */}
+{activeTab === "public" && <PublicDashboard />}
 
-        {/* ADMIN TOKENS — ADMIN TOKEN REQUIRED */}
-        {activeTab === "admin_tokens" && (
-          <AdminGuard>
-            <AdminTokenDashboard />
-          </AdminGuard>
-        )}
+{/* ADMIN TOKENS */}
+{activeTab === "admin_tokens" && <AdminTokenDashboard />}
 
-        {/* VCE-100 — USE EACH COMPONENT'S EXISTING ACCESS CONTROLS */}
-        {activeTab === "vce100_v2" && <VCE100V2Dashboard />}
+        {/* VCE-100 Ã¢â‚¬â€ USE EACH COMPONENT'S EXISTING ACCESS CONTROLS */}
+       
+{activeTab === "vce100_v2_testing" && (
+  <VCE100V2TestingDashboard
+    onResultsReady={(result: any) => {
+      setV2EvaluationData(result);
+      setV2CompareData(result);
+    }}
+  />
+)}
 
-        {activeTab === "vce100_v6" && <VCE100V6Dashboard />}
+{activeTab === "vce100_v2_evaluation" && (
+  <VCE100V2EvaluationDashboard
+    data={v2EvaluationData}
+    simulationData={v2EvaluationData?.simulation_data}
+  />
+)}
 
-        {activeTab === "vce100_compare" && (
-          <VCE100CompareDashboard />
-        )}
+{activeTab === "vce100_v6_testing" && (
+  <VCE100V6TestingDashboard
+    onResultsReady={(result: any) => {
+      setV6EvaluationData(result);
+      setV6CompareData(result);
+    }}
+  />
+)}
 
-        {/* COURSES — PUBLIC ACCESS */}
+{activeTab === "vce100_v6" && (
+  <VCE100V6Dashboard
+    onResultsReady={handleV6ResultsReady}
+  />
+)}
+
+{activeTab === "vce100_v6_evaluation" && (
+  <VCE100V6EvaluationDashboard
+    data={v6EvaluationData}
+  />
+)}
+
+{activeTab === "vce100_compare" && (
+  <VCE100CompareDashboard
+    v2Data={v2CompareData}
+    v6Data={v6CompareData}
+  />
+)}
+
+{activeTab === "vce100_confusion" && (
+  <VCE100ConfusionMatrixDashboard data={v6EvaluationData} />
+)}
+
+        {/* COURSES Ã¢â‚¬â€ PUBLIC ACCESS */}
         {activeTab === "enrollment" && <EnrollmentStatus />}
 
         {activeTab === "course_dashboard" && <CourseDashboard />}
@@ -766,7 +887,7 @@ export default function DashboardPage() {
           <CourseAccessButton courseId="1" />
         )}
 
-        {/* GOVERNMENT — PUBLIC ACCESS */}
+        {/* GOVERNMENT Ã¢â‚¬â€ PUBLIC ACCESS */}
         {activeTab === "government_home" && <GovernmentHomePage />}
 
         {activeTab === "government_dashboard" && (
@@ -777,6 +898,15 @@ export default function DashboardPage() {
           <GovernmentAdminViewer />
         )}
       </div>
-    </div>
+      </div>
+    </AdminGuard>
+  </AdminSessionProvider>
   );
 }
+
+
+
+
+
+
+
