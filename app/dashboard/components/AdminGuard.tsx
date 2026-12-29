@@ -1,48 +1,100 @@
 "use client";
 
 import React, {
+  createContext,
+  useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
-  useCallback,
 } from "react";
 
-type AdminGuardProps = {
-  children: React.ReactNode;
+import { useSearchParams } from "next/navigation";
+
+type AdminSessionContextType = {
+  authorized: boolean;
+  checking: boolean;
+  error: string;
+  validateToken: (token: string) => Promise<void>;
+  endSession: (message?: string) => void;
 };
+
+const AdminSessionContext =
+  createContext<AdminSessionContextType | null>(null);
 
 const IDLE_TIMEOUT = 15 * 60 * 1000;
 const WARNING_TIME = 60 * 1000;
 
-export default function AdminGuard({ children }: AdminGuardProps) {
+export function AdminSessionProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const [authorized, setAuthorized] = useState(false);
-  const [checking, setChecking] = useState(true);
-  const [adminToken, setAdminToken] = useState("");
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");
   const [showWarning, setShowWarning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(60);
 
   const lastActivity = useRef(Date.now());
 
-  // Do not reuse a previously stored administrator token.
-  useEffect(() => {
-    localStorage.removeItem("admin_token");
+  const endSession = useCallback((message = "") => {
     setAuthorized(false);
-    setChecking(false);
-  }, []);
-
-  const endSession = useCallback((message: string) => {
-    localStorage.removeItem("admin_token");
-    setAuthorized(false);
-    setAdminToken("");
-    setShowWarning(false);
     setError(message);
+    setShowWarning(false);
+    setSecondsLeft(60);
   }, []);
 
   const recordActivity = useCallback(() => {
     lastActivity.current = Date.now();
     setShowWarning(false);
     setSecondsLeft(60);
+  }, []);
+
+  const validateToken = useCallback(async (token: string) => {
+    const cleanToken = token.trim();
+
+    if (!cleanToken) {
+      setError("Please enter your administrator token.");
+      return;
+    }
+
+    setChecking(true);
+    setError("");
+
+    try {
+      const response = await fetch("/api/admin/validate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ token: cleanToken }),
+        cache: "no-store",
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (response.ok && data.access === "granted") {
+        lastActivity.current = Date.now();
+        setAuthorized(true);
+        setShowWarning(false);
+        setError("");
+      } else {
+        setAuthorized(false);
+        setError(
+          response.status === 502
+            ? "Could not contact the backend. Please try again."
+            : "Access denied. The administrator token is invalid or expired."
+        );
+      }
+    } catch {
+      setAuthorized(false);
+      setError(
+        "Could not validate the token. Check your connection and try again."
+      );
+    } finally {
+      setChecking(false);
+    }
   }, []);
 
   // Monitor administrator inactivity.
@@ -92,56 +144,126 @@ export default function AdminGuard({ children }: AdminGuardProps) {
     };
   }, [authorized, recordActivity, endSession]);
 
-  async function validateToken(token: string) {
-    const cleanToken = token.trim();
+  return (
+    <AdminSessionContext.Provider
+      value={{
+        authorized,
+        checking,
+        error,
+        validateToken,
+        endSession,
+      }}
+    >
+      {children}
 
-    if (!cleanToken) {
-      setError("Please enter your administrator token.");
-      return;
-    }
+      {authorized && showWarning && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 10002,
+            background: "rgba(0,0,0,0.55)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+          }}
+        >
+          <div
+            style={{
+              maxWidth: "420px",
+              width: "100%",
+              padding: "28px",
+              borderRadius: "12px",
+              background: "#fff",
+              color: "#222",
+              textAlign: "center",
+            }}
+          >
+            <h2>Administrator session expiring</h2>
 
-    setChecking(true);
-    setError("");
+            <p>
+              You will be logged out in {secondsLeft} seconds
+              due to inactivity.
+            </p>
 
-    try {
-      const response = await fetch("/api/admin/validate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ token: cleanToken }),
-        cache: "no-store",
-      });
+            <button
+              type="button"
+              onClick={recordActivity}
+              style={{
+                padding: "11px 18px",
+                marginRight: "10px",
+                border: 0,
+                borderRadius: "6px",
+                background: "#1769aa",
+                color: "#fff",
+                cursor: "pointer",
+              }}
+            >
+              Stay signed in
+            </button>
 
-      const data = await response.json().catch(() => ({}));
+            <button
+              type="button"
+              onClick={() =>
+                endSession("You have successfully logged out.")
+              }
+              style={{
+                padding: "11px 18px",
+                border: 0,
+                borderRadius: "6px",
+                background: "#b42318",
+                color: "#fff",
+                cursor: "pointer",
+              }}
+            >
+              Log out now
+            </button>
+          </div>
+        </div>
+      )}
+    </AdminSessionContext.Provider>
+  );
+}
 
-      if (response.ok && data.access === "granted") {
-        setAdminToken("");
-        lastActivity.current = Date.now();
-        setAuthorized(true);
-        setShowWarning(false);
-      } else {
-        setAuthorized(false);
+export default function AdminGuard({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  // Determine whether the administrator section is currently selected.
+  const params = useSearchParams();
+  const isAdminSection = params.get("section") === "admin";
 
-        setError(
-          response.status === 502
-            ? "Could not contact the backend. Please try again."
-            : "Access denied. The administrator token is invalid or expired."
-        );
-      }
-    } catch {
-      setAuthorized(false);
-      setError(
-        "Could not validate the token. Check your connection and try again."
-      );
-    } finally {
-      setChecking(false);
-    }
+  const session = useContext(AdminSessionContext);
+
+  const [adminToken, setAdminToken] = useState("");
+
+  if (!session) {
+    throw new Error(
+      "AdminGuard must be rendered inside AdminSessionProvider."
+    );
+  }
+
+  const {
+    authorized,
+    checking,
+    error,
+    validateToken,
+    endSession,
+  } = session;
+
+  // Normal dashboard pages do not require administrator authentication.
+  if (!isAdminSection) {
+    return <>{children}</>;
   }
 
   function submitToken(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void validateToken(adminToken);
+    setAdminToken("");
   }
 
   if (checking) {
@@ -276,80 +398,11 @@ export default function AdminGuard({ children }: AdminGuardProps) {
             cursor: "pointer",
           }}
         >
-          Log out
+          Admin Logout
         </button>
       </div>
 
       {children}
-
-      {showWarning && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 10002,
-            background: "rgba(0,0,0,0.55)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "20px",
-          }}
-        >
-          <div
-            style={{
-              maxWidth: "420px",
-              width: "100%",
-              padding: "28px",
-              borderRadius: "12px",
-              background: "#fff",
-              color: "#222",
-              textAlign: "center",
-            }}
-          >
-            <h2>Administrator session expiring</h2>
-
-            <p>
-              You will be logged out in {secondsLeft} seconds
-              due to inactivity.
-            </p>
-
-            <button
-              type="button"
-              onClick={recordActivity}
-              style={{
-                padding: "11px 18px",
-                marginRight: "10px",
-                border: 0,
-                borderRadius: "6px",
-                background: "#1769aa",
-                color: "#fff",
-                cursor: "pointer",
-              }}
-            >
-              Stay signed in
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                endSession("You have successfully logged out.")
-              }
-              style={{
-                padding: "11px 18px",
-                border: 0,
-                borderRadius: "6px",
-                background: "#b42318",
-                color: "#fff",
-                cursor: "pointer",
-              }}
-            >
-              Log out now
-            </button>
-          </div>
-        </div>
-      )}
     </>
   );
 }
