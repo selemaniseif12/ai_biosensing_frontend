@@ -83,6 +83,12 @@ function getMetadata(v2Data, v6Data, id) {
   };
 }
 
+/**
+ * @param {{
+ *   v2Data?: any,
+ *   v6Data?: any
+ * }} props
+ */
 export default function VCE100CompareDashboard({
   v2Data,
   v6Data
