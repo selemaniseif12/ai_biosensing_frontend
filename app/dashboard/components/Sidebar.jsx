@@ -1,60 +1,70 @@
 "use client";
 
 import Link from "next/link";
-import React from "react";
 
 export default function Sidebar() {
-  const isAdmin =
-    typeof window !== "undefined"
-      ? !!localStorage.getItem("admin_token")
-      : false;
+  const linkStyle = {
+    color: "#e5e7eb",
+    textDecoration: "none",
+    fontSize: "15px",
+    padding: "8px 10px",
+    borderRadius: "5px",
+    display: "block",
+  };
 
   return (
-    <div
+    <aside
       style={{
-        width: "240px",
-        padding: "20px",
-        backgroundColor: "#f4f4f4",
-        height: "100vh",
-        borderRight: "1px solid #ddd",
+        width: "260px",
+        minHeight: "100vh",
+        boxSizing: "border-box",
+        padding: "24px 16px",
+        backgroundColor: "#1f1f1f",
+        color: "#ffffff",
         display: "flex",
         flexDirection: "column",
-        gap: "20px",
       }}
     >
-      <h2 style={{ marginBottom: "10px" }}>Dashboard</h2>
+      <h2
+        style={{
+          fontSize: "22px",
+          fontWeight: "bold",
+          marginBottom: "24px",
+          paddingLeft: "10px",
+          color: "#ffffff",
+        }}
+      >
+        Dashboard
+      </h2>
 
-      <nav style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-        {/* Home */}
-        <Link href="/dashboard">Home</Link>
+      <nav
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "8px",
+        }}
+      >
+        {/* Main Navigation */}
+        <Link href="/dashboard" style={linkStyle}>
+          Home
+        </Link>
 
-        {/* Government Portal */}
-        <Link href="/dashboard/government">Government Portal</Link>
+        <Link href="/dashboard/government" style={linkStyle}>
+          Government Portal
+        </Link>
 
-        <hr style={{ borderColor: "#ddd" }} />
+        <hr style={{ borderColor: "#444", margin: "12px 0" }} />
 
-        {/* Public Services */}
-        <Link href="/dashboard/course-access">Course Access</Link>
+        {/* Commercial Dashboard */}
+        <Link href="/dashboard/piezo-commercial" style={linkStyle}>
+          Piezo Commercial
+        </Link>
 
-        <Link href="/dashboard/ml-access">ML Access</Link>
-
-        <Link href="/dashboard/virus-access">Virus Access</Link>
-
-        {/* ADMIN‑ONLY LINKS */}
-        {isAdmin && (
-          <>
-            <hr style={{ borderColor: "#ddd" }} />
-
-            <Link href="/admin-system">Admin & System</Link>
-
-            <Link href="/dashboard/admin">Admin Dashboard</Link>
-
-            <Link href="/board/admin/students">Students</Link>
-
-            <Link href="/dashboard/admin/logs">System Logs</Link>
-          </>
-        )}
+        {/* Documentation */}
+        <Link href="/dashboard/docs" style={linkStyle}>
+          Documentation
+        </Link>
       </nav>
-    </div>
+    </aside>
   );
 }
