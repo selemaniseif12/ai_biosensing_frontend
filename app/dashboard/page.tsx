@@ -33,7 +33,6 @@ import AdminGuard, {
 import VCE100V2TestingDashboard from "./components/VCE100V2TestingDashboard.jsx";
 import VCE100V2EvaluationDashboard from "./components/VCE100V2EvaluationDashboard.jsx";
 import VCE100V6TestingDashboard from "./components/VCE100V6TestingDashboard.jsx";
-import VCE100V6Dashboard from "./components/VCE100V6Dashboard.jsx";
 import VCE100V6EvaluationDashboard from "./components/VCE100V6EvaluationDashboard.jsx";
 import VCE100CompareDashboard from "./components/VCE100CompareDashboard.jsx";
 import VCE100ConfusionMatrixDashboard from "./components/VCE100ConfusionMatrixDashboard.jsx";
@@ -847,11 +846,6 @@ return (
   />
 )}
 
-{activeTab === "vce100_v6" && (
-  <VCE100V6Dashboard
-    onResultsReady={handleV6ResultsReady}
-  />
-)}
 
 {activeTab === "vce100_v6_evaluation" && (
   <VCE100V6EvaluationDashboard
