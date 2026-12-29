@@ -1,43 +1,41 @@
+import Sidebar from "./components/Sidebar";
+
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
-      {/* Sidebar */}
-      <aside
+    <div
+      style={{
+        display: "flex",
+        minHeight: "100vh",
+        backgroundColor: "#fafafa",
+      }}
+    >
+      {/* Existing Sidebar: includes Admin & System navigation */}
+      <div
         style={{
-          width: "250px",
-          backgroundColor: "#1e1e1e",
-          color: "#fff",
-          padding: "20px",
+          width: "260px",
+          backgroundColor: "#fff",
+          borderRight: "1px solid #e0e0e0",
+          padding: "0",
         }}
       >
-        <h2>Dashboard</h2>
+        <Sidebar />
+      </div>
 
-        <ul style={{ listStyle: "none", padding: 0 }}>
-          <li>
-            <a href="/dashboard">Home</a>
-          </li>
-
-          <li>
-            <a href="/dashboard/profile">Profile</a>
-          </li>
-
-          <li>
-            <a href="/dashboard/docs">Documentation</a>
-          </li>
-
-          <li>
-            <a href="/dashboard/government">Government</a>
-          </li>
-        </ul>
-      </aside>
-
-      {/* Main content */}
-      <main style={{ flexGrow: 1, padding: "20px" }}>
-        {children}
+      {/* Main dashboard content */}
+      <main
+        style={{
+          flex: 1,
+          padding: "30px",
+          overflowY: "auto",
+        }}
+      >
+        <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
+          {children}
+        </div>
       </main>
     </div>
   );
